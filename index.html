@@ -1757,6 +1757,7 @@ function setLang(l){
   var views=[].slice.call(document.querySelectorAll('.view'));
   var links=[].slice.call(document.querySelectorAll('nav a'));
   var nav=document.getElementById('nav'), btn=document.getElementById('menuBtn');
+  if(/[?&]ref=fb-gift/.test(location.search)&&!location.hash){try{history.replaceState(null,'',location.pathname+location.search+'#donate')}catch(e){location.hash='donate'}}
   function route(){
     var id=(location.hash||'#home').slice(1);
     if(!document.getElementById('v-'+id)) id='home';
