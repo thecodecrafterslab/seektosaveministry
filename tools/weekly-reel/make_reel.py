@@ -187,10 +187,10 @@ def build(spec):
 
     def s1(L, t):
         title = spec.get("title", ["Weekly giving", "update"])
-        put(L, (M, 1060), "SEEK TO SAVE MINISTRY", BOLD(38), GOLD, t, 0.2)
-        put(L, (M, 1120), title[0], SERIF(112), CREAM, t, 0.4)
-        put(L, (M, 1250), title[1], SERIF(112), CREAM, t, 0.55)
-        put(L, (M, 1405), spec["week_label"], SANS(46), CREAM, t, 0.9)
+        put(L, (M, 1060), "SEEK TO SAVE MINISTRY", BOLD(38), GOLD, t, -1)
+        put(L, (M, 1120), title[0], SERIF(112), CREAM, t, -1)
+        put(L, (M, 1250), title[1], SERIF(112), CREAM, t, -1)
+        put(L, (M, 1405), spec["week_label"], SANS(46), CREAM, t, -1)
 
     def s2(L, t):
         put(L, (M, TOP + 60), spec.get("period_title", "THIS WEEK"), BOLD(40), GOLD, t, 0.1)
@@ -289,8 +289,8 @@ def render(spec, out):
                     a = min(1.0, lt / xf)
                     frame = Image.blend(frame, f, a)
         if frame is None: frame = slides[-1].frame(slides[-1].dur - 0.01)
-        # fade from/to black at the very start and end
-        edge = min(t / 0.4, (total - t) / 0.6, 1.0)
+        # fade to black only at the very end
+        edge = min((total - t) / 0.6, 1.0)  # no fade-in: the first frame is the cover Facebook shows
         if edge < 1: frame = Image.blend(Image.new("RGB", (W, H)), frame, max(0, edge))
         p.stdin.write(frame.tobytes())
     p.stdin.close(); p.wait()
