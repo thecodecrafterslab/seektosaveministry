@@ -20,6 +20,7 @@ spec.json example:
   "reference": "Luke 16:10",
   "reflection": "Every gift you trust us with is counted and used with care."
 }
+Optional: "period_title" (default "THIS WEEK") and "title" (two lines, default ["Weekly giving", "update"]).
 Amounts are FJD. Run from anywhere; images are read from ../../images and fonts from ./fonts.
 """
 import json, math, os, subprocess, sys
@@ -138,17 +139,18 @@ def build(spec):
     M = 90  # side margin
 
     def s1(L, t):
+        title = spec.get("title", ["Weekly giving", "update"])
         put(L, (M, 1060), "SEEK TO SAVE MINISTRY", BOLD(38), GOLD, t, 0.2)
-        put(L, (M, 1120), "Weekly giving", SERIF(112), CREAM, t, 0.4)
-        put(L, (M, 1250), "update", SERIF(112), CREAM, t, 0.55)
+        put(L, (M, 1120), title[0], SERIF(112), CREAM, t, 0.4)
+        put(L, (M, 1250), title[1], SERIF(112), CREAM, t, 0.55)
         put(L, (M, 1405), spec["week_label"], SANS(46), CREAM, t, 0.9)
 
     def s2(L, t):
-        put(L, (M, TOP + 60), "THIS WEEK", BOLD(40), GOLD, t, 0.1)
+        put(L, (M, TOP + 60), spec.get("period_title", "THIS WEEK"), BOLD(40), GOLD, t, 0.1)
         n = counted(spec["week_total"], t, 0.3)
         put(L, (M, TOP + 120), fjd(n), SERIF(150), CREAM, t, 0.3, rise=20)
         cnt = spec["week_count"]
-        put(L, (M, TOP + 320), ("No new gifts this week" if cnt == 0 else f"from {cnt} gift{'s' if cnt != 1 else ''}"), SANS(52), CREAM, t, 0.6)
+        put(L, (M, TOP + 320), (("No new gifts this week" if spec.get("period_title", "THIS WEEK") == "THIS WEEK" else "No gifts yet") if cnt == 0 else f"from {cnt} gift{'s' if cnt != 1 else ''}"), SANS(52), CREAM, t, 0.6)
         mx = max(spec["daily_week"], spec["building_week"], 1)
         rows = [("Daily Care Fund", spec["daily_week"], spec["daily_week_count"]),
                 ("Build a Home Fund", spec["building_week"], spec["building_week_count"])]
