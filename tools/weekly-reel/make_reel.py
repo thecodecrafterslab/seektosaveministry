@@ -23,7 +23,7 @@ spec.json example:
 Optional: "period_title" (default "THIS WEEK") and "title" (two lines, default ["Weekly giving", "update"]).
 Amounts are FJD. Run from anywhere; images are read from ../../images and fonts from ./fonts.
 """
-import json, math, os, subprocess, sys
+import glob, json, math, os, random, subprocess, sys
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -122,6 +122,53 @@ class FlatSlide(Slide):
         im = self.bg.copy(); layer = text_layer(); self.draw_fn(layer, t); im.alpha_composite(layer)
         return im.convert("RGB")
 
+def tile(path, size):
+    im = Image.open(path).convert("RGB")
+    s = max(size / im.width, size / im.height)
+    im = im.resize((max(size, int(im.width * s) + 1), max(size, int(im.height * s) + 1)), Image.LANCZOS)
+    x, y = (im.width - size) // 2, (im.height - size) // 2
+    return im.crop((x, y, x + size, y + size))
+
+class CollageSlide(Slide):
+    """A grid of small photos from the website that pop in one by one."""
+    def __init__(self, dur, seed):
+        super().__init__(dur)
+        pool = []
+        for pat in ("work-*.jpg", "home-*.jpg", "farm-*.jpg", "outreach-*.jpg"):
+            pool += sorted(glob.glob(os.path.join(IMG, pat)))
+        rng = random.Random(seed)
+        rng.shuffle(pool)
+        pick, seen = [], set()
+        for f in pool:  # skip the same photo saved under two names
+            h = tuple(Image.open(f).convert("L").resize((8, 8)).tobytes())
+            h = tuple(v > sum(h) / 64 for v in h)
+            if any(sum(a != b for a, b in zip(h, o)) < 6 for o in seen): continue
+            seen.add(h); pick.append(f)
+            if len(pick) == 12: break
+        self.cols, self.rows, self.gap = 3, 4, 14
+        self.size = (W - 2 * 60 - (self.cols - 1) * self.gap) // self.cols
+        self.tiles = [tile(f, self.size) for f in pick]
+        self.bg = Image.new("RGBA", (W, H), GREEN + (255,))
+        self.order = list(range(len(self.tiles))); rng.shuffle(self.order)
+    def frame(self, t):
+        im = self.bg.copy()
+        top = TOP + 230
+        for k, i in enumerate(self.order):
+            a = ease((t - 0.3 - k * 0.12) / 0.5)
+            if a <= 0: continue
+            r, c = divmod(i, self.cols)
+            x = 60 + c * (self.size + self.gap); y = top + r * (self.size + self.gap)
+            sz = int(self.size * (0.85 + 0.15 * a))
+            tl = self.tiles[i].resize((sz, sz)).convert("RGBA"); tl.putalpha(int(255 * a))
+            off = (self.size - sz) // 2
+            m = Image.new("L", (sz, sz), 0); ImageDraw.Draw(m).rounded_rectangle((0, 0, sz - 1, sz - 1), radius=18, fill=int(255 * a))
+            im.paste(tl, (x + off, y + off), m)
+        L = text_layer()
+        put(L, (60, TOP + 40), "YOUR GIVING AT WORK", BOLD(40), GOLD, t, 0.1)
+        put(L, (60, TOP + 100), "Faith, farming, family", SERIF(76), CREAM, t, 0.25)
+        im.alpha_composite(L)
+        return im.convert("RGB")
+
 def bar(layer, x, y, w, h, frac, t, delay, fill=GOLD, track=(255, 255, 255, 60)):
     a = ease((t - delay) / 0.5)
     if a <= 0: return
@@ -210,8 +257,9 @@ def build(spec):
 
     return [
         PhotoSlide(5.5, "giving-banner.jpg", s1, pan=(0.5, 0.45)),
+        CollageSlide(5.0, spec.get("week_label", "")),
         FlatSlide(7.5, GREEN, s2, texture="farm-2.jpg"),
-        FlatSlide(8.0, GREEN, s3, texture="home-1.jpg"),
+        FlatSlide(7.5, GREEN, s3, texture="home-1.jpg"),
         PhotoSlide(10.0, "mission-bible.jpg", s4, pan=(0.5, 0.5), dark=(150, 245)),
         FlatSlide(6.0, CREAM, s5),
     ]
